@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration System</title>
+  <!-- sql.js runs SQLite directly inside the browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TOP HEADER BAR -->
+  <header>
+    <div class="logo">SR</div>
+    <h1>Student <span>Registration</span> System</h1>
+    <div class="header-actions">
+      <div class="db-status">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">No database loaded</span>
+      </div>
+      <button class="header-save-btn" id="headerSaveBtn" onclick="saveDbFile()" disabled>Download .db</button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <nav class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Database</div>
+        <button class="nav-btn active" onclick="showPanel('load')" id="nav-load">Load Database</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Overview</div>
+        <button class="nav-btn" onclick="showPanel('dashboard')" id="nav-dashboard">Dashboard</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Manage</div>
+        <button class="nav-btn" onclick="showPanel('students')" id="nav-students">Students</button>
+        <button class="nav-btn" onclick="showPanel('enrollment')" id="nav-enrollment">Enrollments</button>
+        <button class="nav-btn" onclick="showPanel('courses')" id="nav-courses">Courses</button>
+        <button class="nav-btn" onclick="showPanel('instructors')" id="nav-instructors">Instructors</button>
+        <button class="nav-btn" onclick="showPanel('sections')" id="nav-sections">Sections</button>
+        <button class="nav-btn" onclick="showPanel('departments')" id="nav-departments">Departments</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Smart Features</div>
+        <button class="nav-btn" onclick="showPanel('waitlist')" id="nav-waitlist">Waitlist</button>
+        <button class="nav-btn" onclick="showPanel('advisor')" id="nav-advisor">Student Advisor</button>
+        <button class="nav-btn" onclick="showPanel('simulator')" id="nav-simulator">GPA Simulator</button>
+        <button class="nav-btn" onclick="showPanel('planner')" id="nav-planner">Admin Planner</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Tools</div>
+        <button class="nav-btn" onclick="showPanel('query')" id="nav-query">Query Runner</button>
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main">
+
+      <!-- 1. LOAD DATABASE PANEL -->
+      <div class="panel active" id="panel-load">
+        <div class="panel-header">
+          <h2>Load Your Database</h2>
+          <p>Upload your .db or .sqlite file, or start immediately with the sample university database</p>
+        </div>
+
+        <div id="alertLoad" class="alert"></div>
+
+        <div class="upload-zone" id="uploadZone" onclick="openFilePicker()">
+          <h3>Drop your .db file here</h3>
+          <p>or click to browse</p>
+        </div>
+        <input type="file" id="fileInput" accept=".db,.sqlite,.sqlite3">
+
+        <div class="or-divider">or</div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="loadSampleDb()">Load Sample Database</button>
+          <button class="btn btn-ghost" id="saveDbBtn" onclick="saveDbFile()" disabled>Download .db File</button>
+        </div>
+      </div>
+
+      <!-- 2. DASHBOARD PANEL -->
+      <div class="panel" id="panel-dashboard">
+        <div class="panel-header">
+          <h2>Dashboard</h2>
+          <p>Overview of your student registration system</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="card">
+          <div class="card-title">Recent Enrollments &amp; Grades</div>
+          <div id="recentEnrollments"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Top Students by GPA</div>
+          <div id="topStudents"></div>
+        </div>
+      </div>
+
+      <!-- 3. STUDENTS PANEL -->
+      <div class="panel" id="panel-students">
+        <div class="panel-header">
+          <h2>Students</h2>
+          <p>View, add, update, and delete students</p>
+        </div>
+
+        <div id="alertStudents" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('students', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('students', 'add', this)">Add Student</button>
+          <button class="tab" onclick="switchTab('students', 'update', this)">Update Student</button>
+          <button class="tab" onclick="switchTab('students', 'delete', this)">Delete</button>
+        </div>
+
+        <div class="tab-content active" id="students-view">
+          <div id="studentsTable"></div>
+        </div>
+
+        <div class="tab-content" id="students-add">
+          <div class="card">
+            <div class="card-title">Add New Student</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" id="s_fname" placeholder="John">
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" id="s_lname" placeholder="Doe">
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <select id="s_dept"></select>
+              </div>
+              <div class="form-group">
+                <label>GPA</label>
+                <input type="number" step="0.01" id="s_gpa" placeholder="4.00" min="0" max="4.5">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertStudent()">Add Student</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="students-update">
+          <div class="card">
+            <div class="card-title">Update Student Information</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Student</label>
+                <select id="upd_student_id" onchange="fillStudentUpdate()">
+                  <option value="">Select student</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" id="upd_s_fname">
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" id="upd_s_lname">
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <select id="upd_s_dept"></select>
+              </div>
+              <div class="form-group">
+                <label>GPA</label>
+                <input type="number" step="0.01" id="upd_s_gpa" min="0" max="4.5">
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateStudent()">Update Student</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="students-delete">
+          <div class="card">
+            <div class="card-title">Delete Student</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Student</label>
+                <select id="del_student_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteStudent()">Delete Student</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. ENROLLMENTS PANEL -->
+      <div class="panel" id="panel-enrollment">
+        <div class="panel-header">
+          <h2>Enrollments</h2>
+          <p>Manage student enrollments and grades</p>
+        </div>
+
+        <div id="alertEnrollment" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('enrollment', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('enrollment', 'insert', this)">Enroll Student</button>
+          <button class="tab" onclick="switchTab('enrollment', 'update', this)">Update Grade</button>
+          <button class="tab" onclick="switchTab('enrollment', 'delete', this)">Remove</button>
+        </div>
+
+        <div class="tab-content active" id="enrollment-view">
+          <div id="enrollmentTable"></div>
+        </div>
+
+        <div class="tab-content" id="enrollment-insert">
+          <div class="card">
+            <div class="card-title">Enroll a Student</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Student</label>
+                <select id="e_student"></select>
+              </div>
+              <div class="form-group">
+                <label>Section</label>
+                <select id="e_section"></select>
+              </div>
+              <div class="form-group">
+                <label>Grade (optional)</label>
+                <select id="e_grade">
+                  <option value="">NULL (not graded yet)</option>
+                  <option value="A">A</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="C+">C+</option>
+                  <option value="C-">C-</option>
+                  <option value="D">D</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertEnrollment()">Enroll Student</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="enrollment-update">
+          <div class="card">
+            <div class="card-title">Update Student Grade</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Select Enrollment</label>
+                <select id="upd_enr_id" onchange="fillEnrollmentUpdate()"></select>
+              </div>
+              <div class="form-group">
+                <label>New Grade</label>
+                <select id="upd_grade">
+                  <option value="A">A</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="C+">C+</option>
+                  <option value="C-">C-</option>
+                  <option value="D">D</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateGrade()">Update Grade</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="enrollment-delete">
+          <div class="card">
+            <div class="card-title">Remove Enrollment</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Enrollment</label>
+                <select id="del_enr_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteEnrollment()">Remove Enrollment</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. COURSES PANEL -->
+      <div class="panel" id="panel-courses">
+        <div class="panel-header">
+          <h2>Courses</h2>
+          <p>View, add, update, and delete courses</p>
+        </div>
+
+        <div id="alertCourses" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('courses', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('courses', 'insert', this)">Add Course</button>
+          <button class="tab" onclick="switchTab('courses', 'update', this)">Update Course</button>
+          <button class="tab" onclick="switchTab('courses', 'delete', this)">Delete</button>
+        </div>
+
+        <div class="tab-content active" id="courses-view">
+          <div id="coursesTable"></div>
+        </div>
+
+        <div class="tab-content" id="courses-insert">
+          <div class="card">
+            <div class="card-title">Add New Course</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Course ID</label>
+                <input type="text" id="c_id" placeholder="e.g. CS101">
+              </div>
+              <div class="form-group">
+                <label>Course Name</label>
+                <input type="text" id="c_name" placeholder="Course title">
+              </div>
+              <div class="form-group">
+                <label>Credits</label>
+                <input type="number" id="c_credits" placeholder="3" min="1" max="6">
+              </div>
+              <div class="form-group">
+                <label>Level</label>
+                <select id="c_level">
+                  <option value="Level 1">Level 1</option>
+                  <option value="Level 2">Level 2</option>
+                  <option value="Level 3">Level 3</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <select id="c_dept"></select>
+              </div>
+              <div class="form-group full">
+                <label>Prerequisite (optional)</label>
+                <select id="c_prereq"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertCourse()">Add Course</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="courses-update">
+          <div class="card">
+            <div class="card-title">Update Course</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Course</label>
+                <select id="upd_course_id" onchange="fillCourseUpdate()">
+                  <option value="">Select course</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Course Name</label>
+                <input type="text" id="upd_c_name">
+              </div>
+              <div class="form-group">
+                <label>Credits</label>
+                <input type="number" id="upd_c_credits" min="1" max="6">
+              </div>
+              <div class="form-group">
+                <label>Level</label>
+                <select id="upd_c_level">
+                  <option value="Level 1">Level 1</option>
+                  <option value="Level 2">Level 2</option>
+                  <option value="Level 3">Level 3</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <select id="upd_c_dept"></select>
+              </div>
+              <div class="form-group full">
+                <label>Prerequisite Course</label>
+                <select id="upd_c_prereq"></select>
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateCourse()">Update Course</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="courses-delete">
+          <div class="card">
+            <div class="card-title">Delete Course</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Course</label>
+                <select id="del_course_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteCourse()">Delete Course</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. INSTRUCTORS PANEL -->
+      <div class="panel" id="panel-instructors">
+        <div class="panel-header">
+          <h2>Instructors</h2>
+          <p>View, add, update, and delete instructors</p>
+        </div>
+
+        <div id="alertInstructors" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('instructors', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('instructors', 'insert', this)">Add Instructor</button>
+          <button class="tab" onclick="switchTab('instructors', 'update', this)">Update Instructor</button>
+          <button class="tab" onclick="switchTab('instructors', 'delete', this)">Delete</button>
+        </div>
+
+        <div class="tab-content active" id="instructors-view">
+          <div id="instructorsTable"></div>
+        </div>
+
+        <div class="tab-content" id="instructors-insert">
+          <div class="card">
+            <div class="card-title">Add New Instructor</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" id="i_fname" placeholder="Jane">
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" id="i_lname" placeholder="Smith">
+              </div>
+              <div class="form-group full">
+                <label>Email Address</label>
+                <input type="email" id="i_email" placeholder="j.smith@instructor.adu.ac.ae">
+              </div>
+              <div class="form-group full">
+                <label>Department</label>
+                <select id="i_dept"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertInstructor()">Add Instructor</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="instructors-update">
+          <div class="card">
+            <div class="card-title">Update Instructor</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Instructor</label>
+                <select id="upd_instructor_id" onchange="fillInstructorUpdate()">
+                  <option value="">Select instructor</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" id="upd_i_fname">
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" id="upd_i_lname">
+              </div>
+              <div class="form-group full">
+                <label>Email Address</label>
+                <input type="email" id="upd_i_email">
+              </div>
+              <div class="form-group full">
+                <label>Department</label>
+                <select id="upd_i_dept"></select>
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateInstructor()">Save Changes</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="instructors-delete">
+          <div class="card">
+            <div class="card-title">Delete Instructor</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Instructor</label>
+                <select id="del_instructor_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteInstructor()">Delete Instructor</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. SECTIONS PANEL -->
+      <div class="panel" id="panel-sections">
+        <div class="panel-header">
+          <h2>Sections</h2>
+          <p>All scheduled sections with course and instructor info</p>
+        </div>
+
+        <div id="alertSections" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('sections', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('sections', 'insert', this)">Add Section</button>
+          <button class="tab" onclick="switchTab('sections', 'update', this)">Update Section</button>
+          <button class="tab" onclick="switchTab('sections', 'delete', this)">Delete</button>
+        </div>
+
+        <div class="tab-content active" id="sections-view">
+          <div id="sectionsTable"></div>
+        </div>
+
+        <div class="tab-content" id="sections-insert">
+          <div class="card">
+            <div class="card-title">Add New Section</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Semester</label>
+                <select id="sec_semester">
+                  <option value="Fall">Fall</option>
+                  <option value="Spring">Spring</option>
+                  <option value="Summer">Summer</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Year</label>
+                <input type="number" id="sec_year" placeholder="2026" min="2020" max="2027" value="2026">
+              </div>
+              <div class="form-group">
+                <label>Days</label>
+                <select id="sec_days">
+                  <option value="Mon/Wed">Mon/Wed</option>
+                  <option value="Tues/Thurs">Tues/Thurs</option>
+                  <option value="Mon/Fri">Mon/Fri</option>
+                  <option value="Tues/Fri">Tues/Fri</option>
+                  <option value="Mon/Wed/Fri">Mon/Wed/Fri</option>
+                  <option value="Mon">Mon</option>
+                  <option value="Tues">Tues</option>
+                  <option value="Wed">Wed</option>
+                  <option value="Thurs">Thurs</option>
+                  <option value="Fri">Fri</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Time Slot</label>
+                <select id="sec_timeslot">
+                  <option value="08:00 - 09:00">08:00 - 09:00</option>
+                  <option value="09:00 - 10:00">09:00 - 10:00</option>
+                  <option value="10:30 - 12:00">10:30 - 12:00</option>
+                  <option value="11:00 - 12:00">11:00 - 12:00</option>
+                  <option value="12:30 - 14:00">12:30 - 14:00</option>
+                  <option value="13:00 - 14:30">13:00 - 14:30</option>
+                  <option value="14:00 - 15:30">14:00 - 15:30</option>
+                  <option value="16:00 - 17:30">16:00 - 17:30</option>
+                  <option value="17:30 - 19:00">17:30 - 19:00</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Class Capacity</label>
+                <input type="number" id="sec_capacity" placeholder="30" min="5" max="200">
+              </div>
+              <div class="form-group">
+                <label>Room Number</label>
+                <input type="text" id="sec_room" placeholder="Room 101">
+              </div>
+              <div class="form-group">
+                <label>Course</label>
+                <select id="sec_course"></select>
+              </div>
+              <div class="form-group">
+                <label>Instructor</label>
+                <select id="sec_instructor"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertSection()">Add Section</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="sections-update">
+          <div class="card">
+            <div class="card-title">Update Section Details</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Section</label>
+                <select id="upd_section_id" onchange="fillSectionUpdate()">
+                  <option value="">Select section</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Semester</label>
+                <select id="upd_sec_semester">
+                  <option value="Fall">Fall</option>
+                  <option value="Spring">Spring</option>
+                  <option value="Summer">Summer</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Year</label>
+                <input type="number" id="upd_sec_year" min="2020" max="2027">
+              </div>
+              <div class="form-group">
+                <label>Days</label>
+                <select id="upd_sec_days">
+                  <option value="Mon/Wed">Mon/Wed</option>
+                  <option value="Tues/Thurs">Tues/Thurs</option>
+                  <option value="Mon/Fri">Mon/Fri</option>
+                  <option value="Tues/Fri">Tues/Fri</option>
+                  <option value="Mon/Wed/Fri">Mon/Wed/Fri</option>
+                  <option value="Mon">Mon</option>
+                  <option value="Tues">Tues</option>
+                  <option value="Wed">Wed</option>
+                  <option value="Thurs">Thurs</option>
+                  <option value="Fri">Fri</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Time Slot</label>
+                <select id="upd_sec_timeslot">
+                  <option value="08:00 - 09:00">08:00 - 09:00</option>
+                  <option value="09:00 - 10:00">09:00 - 10:00</option>
+                  <option value="10:30 - 12:00">10:30 - 12:00</option>
+                  <option value="11:00 - 12:00">11:00 - 12:00</option>
+                  <option value="12:30 - 14:00">12:30 - 14:00</option>
+                  <option value="13:00 - 14:30">13:00 - 14:30</option>
+                  <option value="14:00 - 15:30">14:00 - 15:30</option>
+                  <option value="16:00 - 17:30">16:00 - 17:30</option>
+                  <option value="17:30 - 19:00">17:30 - 19:00</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Class Capacity</label>
+                <input type="number" id="upd_sec_capacity" min="5" max="200">
+              </div>
+              <div class="form-group">
+                <label>Room Number</label>
+                <input type="text" id="upd_sec_room">
+              </div>
+              <div class="form-group">
+                <label>Course</label>
+                <select id="upd_sec_course"></select>
+              </div>
+              <div class="form-group">
+                <label>Instructor</label>
+                <select id="upd_sec_instructor"></select>
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateSection()">Update Section</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="sections-delete">
+          <div class="card">
+            <div class="card-title">Delete Section</div>
+            <p class="step-subtext">Note: remove any enrollments in this section first.</p>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Section</label>
+                <select id="del_section_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteSection()">Delete Section</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. DEPARTMENTS PANEL -->
+      <div class="panel" id="panel-departments">
+        <div class="panel-header">
+          <h2>Departments</h2>
+          <p>All departments in the system</p>
+        </div>
+
+        <div id="alertDepartments" class="alert"></div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('departments', 'view', this)">View All</button>
+          <button class="tab" onclick="switchTab('departments', 'insert', this)">Add Department</button>
+          <button class="tab" onclick="switchTab('departments', 'update', this)">Update Department</button>
+          <button class="tab" onclick="switchTab('departments', 'delete', this)">Delete</button>
+        </div>
+
+        <div class="tab-content active" id="departments-view">
+          <div id="departmentsTable"></div>
+        </div>
+
+        <div class="tab-content" id="departments-insert">
+          <div class="card">
+            <div class="card-title">Add New Department</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Department ID</label>
+                <input type="text" id="d_id" placeholder="e.g. BIO">
+              </div>
+              <div class="form-group">
+                <label>Department Name</label>
+                <input type="text" id="d_name" placeholder="e.g. Biology">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertDepartment()">Add Department</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="departments-update">
+          <div class="card">
+            <div class="card-title">Update Department</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Select Department</label>
+                <select id="upd_dept_id" onchange="fillDeptUpdate()">
+                  <option value="">Select department</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label>New Department Name</label>
+                <input type="text" id="upd_d_name">
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="updateDepartment()">Update Department</button>
+          </div>
+        </div>
+
+        <div class="tab-content" id="departments-delete">
+          <div class="card">
+            <div class="card-title">Delete Department</div>
+            <p class="step-subtext">Note: reassign or remove all students, courses, and instructors in this department first.</p>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Department</label>
+                <select id="del_dept_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteDepartment()">Delete Department</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. SQL QUERY RUNNER PANEL -->
+      <div class="panel" id="panel-query">
+        <div class="panel-header">
+          <h2>Query Runner</h2>
+          <p>Run any SQL query against your database</p>
+        </div>
+
+        <div id="alertQuery" class="alert"></div>
+
+        <div class="card">
+          <div class="card-title">SQL Query</div>
+          <div class="query-shortcuts">
+            <button class="shortcut-btn" onclick="setShortcutQuery('students')">SELECT Students</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('courses')">SELECT Courses</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('enrollments')">SELECT Enrollments</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('grades_join')">Student + Grades JOIN</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('sections_join')">Section + Course + Instructor JOIN</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('dept_courses')">Courses per Dept</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('top_gpa')">Top GPA Students</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('prereqs')">Self Join (Prerequisites)</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('section_load')">Section Capacity View</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('waitlist_view')">Waitlist Queue View</button>
+            <button class="shortcut-btn" onclick="setShortcutQuery('triggers')">View Triggers</button>
+          </div>
+
+          <div class="query-bar">
+            <textarea id="queryInput" placeholder="Write your SQL query here..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="runQuery()">Run Query</button>
+        </div>
+
+        <div id="queryResult"></div>
+      </div>
+
+      <!-- 10. WAITLIST PANEL -->
+      <div class="panel" id="panel-waitlist">
+        <div class="panel-top-row">
+          <div class="panel-header">
+            <h2>Waitlist</h2>
+            <p>Queue students for full classes and automatically fill dropped seats</p>
+          </div>
+          <button type="button" class="explain-btn" onclick="toggleHelp('help-waitlist')">How this works?</button>
+        </div>
+
+        <div class="explain-box" id="help-waitlist">
+          <div class="explain-item">
+            <span class="explain-q">What does this solve?</span>
+            <span class="explain-a">When a class reaches full capacity, students can join a numbered waiting line instead of losing their spot.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How does the database do it?</span>
+            <span class="explain-a">Waiting requests are stored in the <code>Waitlist</code> table ordered by <code>requested_at</code>. When an enrolled student drops that section, the SQLite trigger <code>trg_promote_waitlist</code> automatically inserts position #1 into <code>Enrollment</code> and removes them from <code>Waitlist</code>.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How can I test it?</span>
+            <span class="explain-a">Right now <code>SEC11</code> is full (5/5) and student <code>STU108</code> is #1 in line. Go to Enrollments, open the Remove tab, delete <code>ENR11</code>, then come back here and <code>STU108</code> will automatically move out of <code>Waitlist</code> and into <code>SEC11</code>.</span>
+          </div>
+        </div>
+
+        <div id="alertWaitlist" class="alert"></div>
+
+        <div class="card">
+          <div class="card-title">Current Waitlist Queue</div>
+          <p class="step-subtext">Students waiting in first-come, first-served order. Position #1 is promoted automatically as soon as an enrolled student drops that section.</p>
+          <div id="waitlistTable"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Section Seat Capacity</div>
+          <p class="step-subtext">Green means open seats are available. Red means the section is full and new students must join the waitlist.</p>
+          <div id="waitlistCapacityTable"></div>
+        </div>
+
+        <div class="planner-grid">
+          <div class="card">
+            <div class="card-title">Join Waitlist</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Student</label>
+                <select id="wl_student"></select>
+              </div>
+              <div class="form-group">
+                <label>Section</label>
+                <select id="wl_section"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="insertWaitlist()">Join Waitlist</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Remove from Waitlist</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Waitlist Entry</label>
+                <select id="del_wl_id"></select>
+              </div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteWaitlist()">Remove Entry</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. STUDENT ADVISOR PANEL -->
+      <div class="panel" id="panel-advisor">
+        <div class="panel-top-row">
+          <div class="panel-header">
+            <h2>Student Advisor</h2>
+            <p>Check a student's completed courses and which classes in their major they can take next</p>
+          </div>
+          <button type="button" class="explain-btn" onclick="toggleHelp('help-advisor')">How this works?</button>
+        </div>
+
+        <div class="explain-box" id="help-advisor">
+          <div class="explain-item">
+            <span class="explain-q">What does this solve?</span>
+            <span class="explain-a">Shows which courses a student is allowed to take next without missing prerequisites or creating a time conflict, filtered to their department by default.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How does the database do it?</span>
+            <span class="explain-a">First it reads the student's past grades from <code>Enrollment</code>. Then it matches courses against the student's <code>dept_id</code>, checks <code>Course.prerequisite_id</code> against passed grades, checks <code>Section</code> day/time overlaps, and reads open seats from <code>v_section_load</code>.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How can I test it?</span>
+            <span class="explain-a">Pick student <code>STU101</code> (Computer Science). Their academic history shows they passed <code>CSC101</code>, so <code>CSC102</code> is marked green as ready to enroll. Uncheck the department filter if you want to check electives from other departments too.</span>
+          </div>
+        </div>
+
+        <div id="alertAdvisor" class="alert"></div>
+
+        <div class="card">
+          <div class="card-title">Select Student &amp; Academic History</div>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div class="form-group full">
+              <label>Student</label>
+              <select id="adv_student" onchange="loadAdvisorView()"></select>
+              <label class="filter-check">
+                <input type="checkbox" id="adv_dept_only" checked onchange="loadAdvisorView()">
+                Only show courses in this student's department (uncheck to include electives)
+              </label>
+            </div>
+          </div>
+          <div id="advisorSummary"></div>
+          <div id="advisorHistoryTable"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Eligible Courses to Take Next</div>
+          <p class="step-subtext">Checks every course this student has not passed yet. Green means they meet all rules; red explains why they are blocked (missing prerequisite, time clash, or full section).</p>
+          <div id="advisorEligibilityTable"></div>
+        </div>
+      </div>
+
+      <!-- 12. GPA SIMULATOR PANEL -->
+      <div class="panel" id="panel-simulator">
+        <div class="panel-top-row">
+          <div class="panel-header">
+            <h2>GPA Simulator</h2>
+            <p>Test how an expected grade would change a student's GPA without saving anything</p>
+          </div>
+          <button type="button" class="explain-btn" onclick="toggleHelp('help-simulator')">How this works?</button>
+        </div>
+
+        <div class="explain-box" id="help-simulator">
+          <div class="explain-item">
+            <span class="explain-q">What does this solve?</span>
+            <span class="explain-a">Lets students preview how a final grade in an upcoming or retaken class would affect their cumulative GPA before grades are released.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How does the database do it?</span>
+            <span class="explain-a">Reads the student's existing graded rows from <code>Enrollment</code> joined with <code>Course.credits</code>, and runs the same credit-weighted GPA formula used by the <code>trg_recalc_gpa_*</code> triggers in memory without modifying any table.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How can I test it?</span>
+            <span class="explain-a">Pick student <code>STU104</code> (who currently has an <code>F</code> in <code>PHYS401</code>), choose <code>PHYS401</code> and grade <code>A</code> below, and click Simulate GPA to see how retaking that class raises their GPA.</span>
+          </div>
+        </div>
+
+        <div id="alertSimulator" class="alert"></div>
+
+        <div class="card">
+          <div class="card-title">Select Student &amp; Current Graded Courses</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Student</label>
+              <select id="sim_student" onchange="loadSimulatorView()"></select>
+            </div>
+          </div>
+          <div id="simSummary"></div>
+          <div id="simHistoryTable"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">"What-If" Grade Preview</div>
+          <p class="step-subtext">Pick a course and expected grade below. If the student already has a grade for that course, the simulator previews replacing it (like a retake); otherwise it adds those credits.</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Course to Simulate</label>
+              <select id="sim_course"></select>
+            </div>
+            <div class="form-group">
+              <label>Expected Grade</label>
+              <select id="sim_grade">
+                <option value="A">A (4.0)</option>
+                <option value="B+">B+ (3.5)</option>
+                <option value="B-">B- (3.0)</option>
+                <option value="C+">C+ (2.5)</option>
+                <option value="C-">C- (2.0)</option>
+                <option value="D">D (1.0)</option>
+                <option value="F">F (0.0)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="simulateGpa()">Simulate GPA</button>
+          <div id="gpaSimulationResult"></div>
+        </div>
+      </div>
+
+      <!-- 13. ADMIN PLANNER PANEL -->
+      <div class="panel" id="panel-planner">
+        <div class="panel-top-row">
+          <div class="panel-header">
+            <h2>Admin Planner</h2>
+            <p>Spot overcrowded sections and find open rooms and instructors to schedule a new section</p>
+          </div>
+          <button type="button" class="explain-btn" onclick="toggleHelp('help-planner')">How this works?</button>
+        </div>
+
+        <div class="explain-box" id="help-planner">
+          <div class="explain-item">
+            <span class="explain-q">What does this solve?</span>
+            <span class="explain-a">Helps department admins spot full classes with waitlisted students and find an open room and free instructor for a new section.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How does the database do it?</span>
+            <span class="explain-a">The top table queries <code>v_section_load</code> for sections where <code>enrolled_count &gt;= class_capacity</code> or <code>waitlist_count &gt; 0</code>. Below that, the app reads all scheduled rows in <code>Section</code> for that term and filters out any room or instructor whose days and start/end times overlap the selected slot.</span>
+          </div>
+          <div class="explain-item">
+            <span class="explain-q">How can I test it?</span>
+            <span class="explain-a">Notice that <code>SEC11</code> is full (5/5) during <code>Spring 2026</code> on <code>Mon/Wed</code> at <code>14:00 - 15:30</code>. The room and instructor finder starts with that exact slot selected so you can see <code>Lab 2</code> and instructor <code>Sarah Noor</code> are excluded automatically, then click Add Section for This Slot to schedule an extra section right away.</span>
+          </div>
+        </div>
+
+        <div id="alertPlanner" class="alert"></div>
+
+        <div class="card">
+          <div class="card-title">Full &amp; High-Demand Sections</div>
+          <p class="step-subtext">Classes that are full or already have students waiting, showing where an extra section is needed.</p>
+          <div id="bottlenecksTable"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Find Free Rooms and Instructors</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Semester</label>
+              <select id="plan_semester">
+                <option value="Spring">Spring</option>
+                <option value="Fall">Fall</option>
+                <option value="Summer">Summer</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <input type="number" id="plan_year" value="2026" min="2020" max="2027">
+            </div>
+            <div class="form-group">
+              <label>Days</label>
+              <select id="plan_days">
+                <option value="Mon/Wed">Mon/Wed</option>
+                <option value="Tues/Thurs">Tues/Thurs</option>
+                <option value="Mon/Fri">Mon/Fri</option>
+                <option value="Tues/Fri">Tues/Fri</option>
+                <option value="Mon/Wed/Fri">Mon/Wed/Fri</option>
+                <option value="Mon">Mon</option>
+                <option value="Tues">Tues</option>
+                <option value="Wed">Wed</option>
+                <option value="Thurs">Thurs</option>
+                <option value="Fri">Fri</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Time Slot</label>
+              <select id="plan_timeslot">
+                <option value="14:00 - 15:30">14:00 - 15:30</option>
+                <option value="08:00 - 09:00">08:00 - 09:00</option>
+                <option value="09:00 - 10:00">09:00 - 10:00</option>
+                <option value="10:30 - 12:00">10:30 - 12:00</option>
+                <option value="11:00 - 12:00">11:00 - 12:00</option>
+                <option value="12:30 - 14:00">12:30 - 14:00</option>
+                <option value="13:00 - 14:30">13:00 - 14:30</option>
+                <option value="16:00 - 17:30">16:00 - 17:30</option>
+                <option value="17:30 - 19:00">17:30 - 19:00</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Department (optional)</label>
+              <select id="plan_dept"></select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="findFreeSlots()">Find Free Slots</button>
+            <button type="button" class="btn btn-ghost" onclick="openAddSectionFromPlanner()">Add Section for This Slot</button>
+          </div>
+        </div>
+
+        <div class="planner-grid">
+          <div class="card">
+            <div class="card-title">Available Rooms at Selected Time</div>
+            <div id="freeRoomsResult"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Available Instructors at Selected Time</div>
+            <div id="freeInstructorsResult"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
