@@ -130,3 +130,27 @@ Host the repository with **GitHub Pages** (`Settings -> Pages -> Deploy from mai
 4. Click **Load Sample Database** (or upload `university.db`).
 
 You need an internet connection because the SQLite engine (sql.js) loads online.
+
+## Try the Extra Features
+After clicking **Load Sample Database**:
+
+- **Waitlist:** SEC11 is full and STU108 is first in line. Go to Enrollments → Remove, delete ENR11, then check the Waitlist page. STU108 gets moved into the class automatically.
+  Removing ENR11 (the app confirms the enrollment was deleted and the next waitlisted student was moved in):
+  <img width="1592" height="212" alt="ENR11 removed and waitlist promoted" src="https://github.com/user-attachments/assets/108f48a8-6a69-4448-96a1-5d0c6392f8cc" />
+  
+  Query result: STU108 is now enrolled in SEC11:
+  <img width="1556" height="331" alt="SEC11 after STU108 was promoted" src="https://github.com/user-attachments/assets/36593ac2-36f1-40a0-b961-de3f35258b99" />
+
+- **Student Advisor:** Pick STU101. They passed CSC101, so CSC102 shows as ready to enroll.
+  <img width="1602" height="807" alt="image" src="https://github.com/user-attachments/assets/9db06f43-548f-4557-9209-cdd31c68cac1" />
+
+- **GPA Simulator:** Pick STU104. She has an F in PHYS401 and an A in ENG101 (both 3 credits), so her GPA is 2.0.
+  Retake example: choose PHYS401 with grade A. The retake replaces the F, so the GPA becomes (12 + 12) ÷ 6 = **4.0**.
+  <img width="1592" height="791" alt="image" src="https://github.com/user-attachments/assets/2cf9c25c-e17e-494f-b475-c4fcf664b9a0" />
+  
+  New course example: choose CHEM101 with grade A. This adds 3 new credits and the F stays, so the GPA becomes (0 + 12 + 12) ÷ 9 = **2.67**.
+  <img width="1590" height="782" alt="image" src="https://github.com/user-attachments/assets/d7346088-4ba6-42ae-b2e6-ba27f61bea56" />
+
+- **Admin Planner:** The top table lists sections that are full like SEC11 (full, with students waiting). To find a slot for an extra section, choose **Spring 2026, Mon/Fri, 13:00 - 14:30** and click Find Free Slots. Lab 2 and Sarah Noor are excluded. SEC11 runs Mon/Wed 14:00 - 15:30, which shares Monday and overlaps 14:00 - 14:30.
+  <img width="1617" height="657" alt="image" src="https://github.com/user-attachments/assets/1a065b97-351f-4739-af3e-ccf8bd9858f3" />
+
