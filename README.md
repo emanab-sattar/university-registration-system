@@ -129,7 +129,7 @@ Host the repository with **GitHub Pages** (`Settings -> Pages -> Deploy from mai
 3. Double-click `index.html` to open it in your browser.
 4. Click **Load Sample Database** (or upload `university.db`).
 
-You need an internet connection because the SQLite engine (sql.js) loads online.
+---
 
 ## Try the Extra Features
 After clicking **Load Sample Database**:
@@ -153,4 +153,12 @@ After clicking **Load Sample Database**:
 
 - **Admin Planner:** The top table lists sections that are full like SEC11 (full, with students waiting). To find a slot for an extra section, choose **Spring 2026, Mon/Fri, 13:00 - 14:30** and click Find Free Slots. Lab 2 and Sarah Noor are excluded. SEC11 runs Mon/Wed 14:00 - 15:30, which shares Monday and overlaps 14:00 - 14:30.
   <img width="1617" height="657" alt="image" src="https://github.com/user-attachments/assets/1a065b97-351f-4739-af3e-ccf8bd9858f3" />
+
+---
+
+## Limitations
+- **No automatic saving:** the database lives in the browser's memory. Changes are lost on refresh unless you click **Download .db**.
+- **No login or user roles:** anyone using the app can view and edit everything.
+- **One prerequisite per course:** `prerequisite_id` holds a single course, so courses that need two prerequisites can't be modelled.
+- **Needs internet:** sql.js and the fonts load from a CDN.
 
